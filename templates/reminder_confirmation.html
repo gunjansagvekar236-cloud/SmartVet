@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section style="padding: 120px 0; min-height: 60vh; display: flex; align-items: center;">
+    <div class="container">
+        <div style="max-width: 600px; margin: 0 auto; text-align: center; background: white; padding: 50px 40px; border-radius: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.1);">
+            
+            <!-- Success Icon -->
+            <div style="font-size: 5rem; color: #28a745; margin-bottom: 20px; animation: popIn 0.5s ease;">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            
+            <!-- Success Message -->
+            <h1 style="color: #333; margin-bottom: 20px; font-size: 2.2rem;">Reminder Set!</h1>
+            
+            <div style="background: #f8f9fa; padding: 25px; border-radius: 15px; margin-bottom: 30px; text-align: left;">
+                <h3 style="color: #667eea; margin-bottom: 15px; display: flex; align-items: center; gap: 10px;">
+                    <i class="fas fa-bell"></i> Reminder Details
+                </h3>
+                
+                <div style="display: grid; gap: 12px;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <i class="fas fa-dog" style="color: #667eea; width: 25px;"></i>
+                        <span style="color: #666;">Pet Name:</span>
+                        <strong style="color: #333; margin-left: auto;">{{ pet_name }}</strong>
+                    </div>
+                    
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <i class="fas fa-notes-medical" style="color: #667eea; width: 25px;"></i>
+                        <span style="color: #666;">Treatment:</span>
+                        <strong style="color: #333; margin-left: auto;">{{ disease }}</strong>
+                    </div>
+                    
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <i class="fas fa-calendar" style="color: #667eea; width: 25px;"></i>
+                        <span style="color: #666;">Reminder Date:</span>
+                        <strong style="color: #333; margin-left: auto;">{{ reminder_date }}</strong>
+                    </div>
+                </div>
+            </div>
+            
+            <p style="color: #666; margin-bottom: 30px; font-size: 1.1rem; background: #e8f4fd; padding: 15px; border-radius: 10px;">
+                <i class="fas fa-info-circle" style="color: #0369a1;"></i>
+                We'll send you a reminder on <strong>{{ reminder_date }}</strong>. 
+                You can close this window.
+            </p>
+            
+            <!-- Action Buttons -->
+            <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;">
+                <a href="{{ url_for('species_scan') }}" 
+                   style="background: #667eea; color: white; text-decoration: none; padding: 14px 30px; border-radius: 50px; font-size: 1rem; display: inline-flex; align-items: center; gap: 8px; transition: all 0.3s ease;"
+                   onmouseover="this.style.background='#5a6fd8'"
+                   onmouseout="this.style.background='#667eea'">
+                    <i class="fas fa-upload"></i> Another Analysis
+                </a>
+                
+                <a href="{{ url_for('index') }}" 
+                   style="background: #6c757d; color: white; text-decoration: none; padding: 14px 30px; border-radius: 50px; font-size: 1rem; display: inline-flex; align-items: center; gap: 8px; transition: all 0.3s ease;"
+                   onmouseover="this.style.background='#5a6268'"
+                   onmouseout="this.style.background='#6c757d'">
+                    <i class="fas fa-home"></i> Go Home
+                </a>
+            </div>
+            
+            <!-- Share Options -->
+            <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #e9ecef;">
+                <p style="color: #999; margin-bottom: 10px;">Share this reminder:</p>
+                <div style="display: flex; gap: 10px; justify-content: center;">
+                    <button onclick="shareReminder()" 
+                            style="background: #25D366; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                        <i class="fab fa-whatsapp"></i> WhatsApp
+                    </button>
+                    <button onclick="addToCalendar()" 
+                            style="background: #1a73e8; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                        <i class="fas fa-calendar-plus"></i> Add to Calendar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Animation Styles -->
+<style>
+    @keyframes popIn {
+        0% {
+            transform: scale(0);
+            opacity: 0;
+        }
+        50% {
+            transform: scale(1.2);
+        }
+        100% {
+            transform: scale(1);
+            opacity: 1;
+        }
+    }
+</style>
+
+<!-- JavaScript for Share Features -->
+<script>
+function shareReminder() {
+    const text = `SmartVet Reminder: {{ pet_name }}'s {{ disease }} treatment on {{ reminder_date }}. Check your pet's health with SmartVet!`;
+    const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+    window.open(url, '_blank');
+}
+
+function addToCalendar() {
+    // Create calendar event
+    const title = `SmartVet: {{ pet_name }} - {{ disease }} Treatment`;
+    const details = `Treatment reminder for {{ pet_name }} ({{ disease }}). Set by SmartVet - AI Dog Skin Disease Detection.`;
+    const date = new Date("{{ reminder_date }}");
+    const endDate = new Date(date);
+    endDate.setHours(date.getHours() + 1); // 1 hour event
+    
+    const startStr = date.toISOString().replace(/-|:|\.\d+/g, '');
+    const endStr = endDate.toISOString().replace(/-|:|\.\d+/g, '');
+    
+    // Google Calendar link
+    const googleUrl = `https://www.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&details=${encodeURIComponent(details)}&dates=${startStr}/${endStr}`;
+    
+    window.open(googleUrl, '_blank');
+}
+
+// Auto-scroll to top
+window.scrollTo(0, 0);
+</script>
+{% endblock %}

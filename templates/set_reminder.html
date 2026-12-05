@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="reminder-section" style="padding: 120px 0 60px;">
+    <div class="container">
+        <div class="reminder-header" style="text-align: center; margin-bottom: 40px;">
+            <h1 style="font-size: 2.5rem; color: #333;">Set Treatment Reminder</h1>
+            <p style="font-size: 1.1rem; color: #666;">Never miss a treatment for your furry friend</p>
+        </div>
+
+        <div style="max-width: 600px; margin: 0 auto; background: white; padding: 40px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1);">
+            
+            {% if disease %}
+            <div style="background: #e8f4fd; padding: 15px; border-radius: 10px; margin-bottom: 30px;">
+                <p style="margin: 0; color: #0369a1;">
+                    <i class="fas fa-info-circle"></i> 
+                    Setting reminder for: <strong>{{ disease }}</strong> ({{ "%.2f"|format(confidence|float) }}% confidence)
+                </p>
+            </div>
+            {% endif %}
+
+            <form method="POST">
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #333;">
+                        <i class="fas fa-dog"></i> Pet's Name
+                    </label>
+                    <input type="text" name="pet_name" required 
+                           style="width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 1rem;">
+                </div>
+
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #333;">
+                        <i class="fas fa-calendar"></i> Reminder Date
+                    </label>
+                    <input type="date" name="reminder_date" required 
+                           style="width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 1rem;">
+                </div>
+
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #333;">
+                        <i class="fas fa-envelope"></i> Email Address (for reminders)
+                    </label>
+                    <input type="email" name="email" placeholder="your@email.com"
+                           style="width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 1rem;">
+                </div>
+
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #333;">
+                        <i class="fas fa-phone"></i> Phone Number (for SMS)
+                    </label>
+                    <input type="tel" name="phone" placeholder="+91 98765 43210"
+                           style="width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 1rem;">
+                </div>
+
+                <input type="hidden" name="disease" value="{{ disease }}">
+
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #333;">
+                        <i class="fas fa-notes-medical"></i> Additional Notes
+                    </label>
+                    <textarea name="notes" rows="3" placeholder="Any specific instructions..."
+                              style="width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 1rem;"></textarea>
+                </div>
+
+                <button type="submit" style="width: 100%; background: #667eea; color: white; border: none; padding: 15px; border-radius: 8px; font-size: 1.1rem; cursor: pointer;">
+                    <i class="fas fa-bell"></i> Set Reminder
+                </button>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,478 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="detection">
+    <div class="container">
+        <div class="detection-header">
+            <h1>Skin Disease Detection</h1>
+            <p>Upload an image of your dog's skin for instant AI analysis</p>
+            {% if not supports_invalid_class %}
+            <p class="error-message" style="max-width:760px; margin:14px auto;">The currently loaded model only knows the five skin categories. Until the Invalid image class is trained with non-dog examples, it may assign hands or unrelated photos to a skin category.</p>
+            {% endif %}
+        </div>
+
+        <div class="detection-container">
+            <div class="upload-section">
+                <div class="upload-card" id="uploadCard">
+                    <div class="upload-icon">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                    </div>
+                    <h3>Upload Skin Image</h3>
+                    <p>Supported formats: JPG, PNG, JPEG</p>
+                    
+                    <form id="uploadForm" method="POST" enctype="multipart/form-data">
+                        <input type="file" id="fileInput" name="file" accept="image/*" hidden>
+                        <button type="button" class="upload-btn" onclick="document.getElementById('fileInput').click()">
+                            Choose Image
+                        </button>
+                        <div class="camera-controls" style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:12px;">
+                            <button type="button" class="upload-btn" id="startCameraBtn"><i class="fas fa-video"></i> Start Camera</button>
+                            <button type="button" class="upload-btn" id="captureBtn" disabled><i class="fas fa-camera"></i> Capture Photo</button>
+                            <label class="upload-btn" for="deviceCameraInput" style="cursor:pointer;"><i class="fas fa-mobile-alt"></i> Use Device Camera</label>
+                            <input type="file" id="deviceCameraInput" accept="image/*" capture="environment" hidden>
+                        </div>
+                        <video id="cameraPreview" playsinline autoplay muted style="display:none; width:100%; max-height:320px; object-fit:contain; margin-top:14px; border-radius:12px; background:#111;"></video>
+                        <canvas id="captureCanvas" hidden></canvas>
+                        <p id="cameraMessage" role="status" style="font-size:0.9rem; margin-top:8px;"></p>
+                        <div id="fileName" class="file-name"></div>
+                        <button type="submit" class="analyze-btn" id="analyzeBtn" disabled>
+                            <i class="fas fa-search"></i>
+                            Analyze Image
+                        </button>
+                    </form>
+                </div>
+
+                {% if error %}
+                <div class="error-message">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    {{ error }}
+                </div>
+                {% endif %}
+            </div>
+
+            {% if prediction %}
+            <div class="results-section">
+                <div class="result-card">
+                    <h3>Analysis Results</h3>
+                    
+                    {% if uploaded_image %}
+                    <div class="uploaded-image">
+                        <img src="{{ url_for('static', filename='uploads/' + uploaded_image) }}" 
+                             alt="Uploaded skin image">
+                    </div>
+                    {% endif %}
+
+                    <div class="prediction-result">
+                        <div class="prediction-header">
+                            <span class="disease-name">{{ prediction }}</span>
+                            <span class="confidence">{{ "%.2f"|format(confidence) }}%</span>
+                        </div>
+                        
+                        <div class="confidence-bar">
+                            <div class="confidence-fill" style="width: {{ confidence }}%"></div>
+                        </div>
+                        <p style="font-size:0.85rem; color:#666; margin-top:8px;">Model score (not a calibrated probability):</p>
+                        {% if class_scores %}
+                        <div style="display:grid; gap:6px; margin-top:10px; text-align:left;">
+                            {% for item in class_scores %}
+                            <div style="display:flex; justify-content:space-between; gap:12px; font-size:0.9rem;">
+                                <span>{{ item.name }}</span><span>{{ "%.1f"|format(item.score * 100) }}%</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    {% if prediction == 'Invalid' %}
+                    <div class="error-message" role="status" style="margin:18px 0;">
+                        <strong>Invalid image for this scan.</strong> Please capture a clear, well-lit close-up of your dog’s skin. No condition was classified.
+                    </div>
+                    {% endif %}
+
+                    {% if gradcam_image %}
+                    <figure style="margin:20px 0; text-align:center;">
+                        <img src="{{ url_for('static', filename='uploads/' + gradcam_image) }}" alt="Grad-CAM overlay for this prediction" style="width:100%; max-width:480px; border-radius:12px;">
+                        <figcaption style="font-size:0.9rem; color:#666; margin-top:8px;">Grad-CAM highlights image regions that influenced the model. It is an explanation aid, not proof of a diagnosis.</figcaption>
+                    </figure>
+                    {% endif %}
+
+                    {% if prediction != 'Invalid' %}
+                    <div class="disease-info">
+                        <h4>About {{ prediction }}</h4>
+                        <div class="info-section">
+                            <h5><i class="fas fa-info-circle"></i> Description</h5>
+                            <p>{{ disease_info.description }}</p>
+                        </div>
+                        <div class="info-section">
+                            <h5><i class="fas fa-exclamation-triangle"></i> Symptoms</h5>
+                            <p>{{ disease_info.symptoms }}</p>
+                        </div>
+                        <div class="info-section">
+                            <h5><i class="fas fa-stethoscope"></i> Treatment</h5>
+                            <p>{{ disease_info.treatment }}</p>
+                        </div>
+                        <div class="info-section">
+                            <h5><i class="fas fa-shield-alt"></i> Prevention</h5>
+                            <p>{{ disease_info.prevention }}</p>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons for Features -->
+                    <div style="display: flex; gap: 10px; margin: 25px 0; flex-wrap: wrap; justify-content: center;">
+                        
+                        <!-- Export PDF Button -->
+                        <button onclick="exportPDF()" 
+                                style="flex: 1; min-width: 160px; background: #dc3545; color: white; border: none; padding: 12px 20px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600; transition: all 0.3s ease; display: inline-flex; align-items: center; justify-content: center; gap: 8px;"
+                                onmouseover="this.style.background='#c82333'"
+                                onmouseout="this.style.background='#dc3545'">
+                            <i class="fas fa-file-pdf"></i> Export as PDF
+                        </button>
+                        
+                        <!-- Set Reminder Button -->
+                        <a href="{{ url_for('set_reminder', disease=prediction, confidence=confidence) }}" 
+                           style="flex: 1; min-width: 160px; background: #ffc107; color: #333; text-decoration: none; padding: 12px 20px; border-radius: 8px; font-size: 14px; font-weight: 600; transition: all 0.3s ease; display: inline-flex; align-items: center; justify-content: center; gap: 8px;"
+                           onmouseover="this.style.background='#e0a800'"
+                           onmouseout="this.style.background='#ffc107'">
+                            <i class="fas fa-bell"></i> Set Reminder
+                        </a>
+                    </div>
+
+                    <!-- Enhanced: Find Vets IN-RESULTS -->
+                    <div id="vetsSection" style="margin-top: 30px; border-top: 2px solid #f0f0f0; padding-top: 20px;">
+                        <h4 style="margin-bottom: 15px; text-align: left; font-size: 1.1rem;"><i class="fas fa-hospital-alt" style="color: #28a745;"></i> Find Nearby Veterinarians</h4>
+                        <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+                            <input type="text" id="vetLocation" placeholder="Enter city (e.g., Mumbai)" 
+                                   style="flex: 1; padding: 10px 15px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 14px;">
+                            <button onclick="findNearbyVetsInResults()" 
+                                    style="background: #28a745; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600;">
+                                <i class="fas fa-search"></i> Search
+                            </button>
+                        </div>
+                        <div id="vetResults" class="vet-results-mini" style="display: grid; gap: 15px;">
+                            <!-- Vets will be loaded here via AJAX -->
+                        </div>
+                    </div>
+                    
+                    <!-- Share Buttons -->
+                    <div style="display: flex; gap: 10px; margin: 25px 0 15px; flex-wrap: wrap; justify-content: center;">
+                        <button onclick="shareWhatsApp()" 
+                                style="background: #25D366; color: white; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; font-size: 13px; display: inline-flex; align-items: center; gap: 5px;">
+                            <i class="fab fa-whatsapp"></i> WhatsApp
+                        </button>
+                        <button onclick="shareEmail()" 
+                                style="background: #EA4335; color: white; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; font-size: 13px; display: inline-flex; align-items: center; gap: 5px;">
+                            <i class="fas fa-envelope"></i> Email
+                        </button>
+                        <button onclick="copyResults()" 
+                                style="background: #6c757d; color: white; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; font-size: 13px; display: inline-flex; align-items: center; gap: 5px;">
+                            <i class="fas fa-copy"></i> Copy
+                        </button>
+                    </div>
+                    {% endif %}
+
+                    <div class="disclaimer">
+                        <p><strong>Disclaimer:</strong> This AI tool is for informational purposes only. 
+                        Always consult with a qualified veterinarian for proper diagnosis and treatment.</p>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="tips-section">
+            <h3>Tips for Best Results</h3>
+            <div class="tips-grid">
+                <div class="tip">
+                    <i class="fas fa-camera"></i>
+                    <p>Use good lighting</p>
+                </div>
+                <div class="tip">
+                    <i class="fas fa-ruler-combined"></i>
+                    <p>Get close to the affected area</p>
+                </div>
+                <div class="tip">
+                    <i class="fas fa-ban"></i>
+                    <p>Avoid blurry images</p>
+                </div>
+                <div class="tip">
+                    <i class="fas fa-sun"></i>
+                    <p>Natural light works best</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const video = document.getElementById('cameraPreview');
+    const canvas = document.getElementById('captureCanvas');
+    const startButton = document.getElementById('startCameraBtn');
+    const captureButton = document.getElementById('captureBtn');
+    const fileInput = document.getElementById('fileInput');
+    const deviceInput = document.getElementById('deviceCameraInput');
+    const message = document.getElementById('cameraMessage');
+    let stream = null;
+
+    async function useImage(file) {
+        if (!file) return;
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        fileInput.files = transfer.files;
+        fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    startButton.addEventListener('click', async () => {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+            video.srcObject = stream;
+            video.style.display = 'block';
+            captureButton.disabled = false;
+            message.textContent = 'Camera is ready. Frame the skin area clearly, then capture.';
+        } catch (error) {
+            message.textContent = 'Camera unavailable or permission denied. Use “Use Device Camera” or choose an image.';
+        }
+    });
+
+    captureButton.addEventListener('click', () => {
+        if (!video.videoWidth) return;
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext('2d').drawImage(video, 0, 0);
+        canvas.toBlob(blob => {
+            if (blob) useImage(new File([blob], `furvision_scan_${Date.now()}.jpg`, { type: 'image/jpeg' }));
+        }, 'image/jpeg', 0.92);
+        if (stream) stream.getTracks().forEach(track => track.stop());
+        video.srcObject = null;
+        video.style.display = 'none';
+        captureButton.disabled = true;
+        message.textContent = 'Photo captured. Select Analyze Image to continue.';
+    });
+
+    deviceInput.addEventListener('change', () => useImage(deviceInput.files[0]));
+    window.addEventListener('pagehide', () => { if (stream) stream.getTracks().forEach(track => track.stop()); });
+});
+</script>
+
+<!-- JavaScript for Features - ONLY DEFINED WHEN PREDICTION EXISTS -->
+{% if prediction %}
+<script>
+// Find Nearby Vets in Results Section
+function findNearbyVetsInResults() {
+    const location = document.getElementById('vetLocation').value || 'Mumbai';
+    const resultsDiv = document.getElementById('vetResults');
+    
+    // Show loading state
+    resultsDiv.innerHTML = '<div style="text-align: center; padding: 20px;"><i class="fas fa-spinner fa-spin"></i> Finding veterinarians in ' + location + '...</div>';
+    
+    fetch(`/api/vets/${encodeURIComponent(location)}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success && data.vets && data.vets.length > 0) {
+                resultsDiv.innerHTML = '';
+                data.vets.forEach(vet => {
+                    const card = document.createElement('div');
+                    card.style.cssText = `
+                        background: #f8f9fa;
+                        border-left: 4px solid #28a745;
+                        padding: 15px;
+                        border-radius: 8px;
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+                        animation: fadeIn 0.4s ease-out;
+                    `;
+                    
+                    const info = `
+                        <div style="text-align: left;">
+                            <h5 style="margin: 0 0 5px 0; color: #333;">${vet.name}</h5>
+                            <p style="margin: 0; font-size: 12px; color: #666;">
+                                <i class="fas fa-map-marker-alt"></i> ${vet.address}
+                            </p>
+                            <span style="font-size: 11px; color: #ffd700;">⭐ ${vet.rating}</span>
+                        </div>
+                    `;
+                    
+                    const action = `
+                        <div style="display: flex; gap: 8px;">
+                            <a href="tel:${vet.phone}" style="background: #28a745; color: white; padding: 8px 12px; border-radius: 5px; text-decoration: none; font-size: 12px;">
+                                <i class="fas fa-phone"></i>
+                            </a>
+                            <a href="https://www.google.com/maps/search/?api=1&query=${vet.lat},${vet.lng}" target="_blank" style="background: #667eea; color: white; padding: 8px 12px; border-radius: 5px; text-decoration: none; font-size: 12px;">
+                                <i class="fas fa-directions"></i>
+                            </a>
+                        </div>
+                    `;
+                    
+                    card.innerHTML = info + action;
+                    resultsDiv.appendChild(card);
+                });
+            } else {
+                resultsDiv.innerHTML = '<div style="text-align: center; padding: 20px; color: #666;">No veterinarians found in this area. Please try a different location.</div>';
+            }
+        })
+        .catch(error => {
+            resultsDiv.innerHTML = '<div style="text-align: center; padding: 20px; color: #dc3545;">Failed to load veterinarians. Please try again.</div>';
+            console.error('Error fetching vets:', error);
+        });
+}
+
+// Export PDF Function
+function exportPDF() {
+    const data = {
+        prediction: "{{ prediction }}",
+        confidence: {{ confidence }},
+        disease_info: {{ disease_info|tojson }},
+        image: "{{ uploaded_image }}"
+    };
+    
+    // Show loading state
+    const btn = event.target.closest('button');
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...';
+    btn.disabled = true;
+    
+    fetch('{{ url_for('export_pdf') }}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => {
+        if (!response.ok) throw new Error('PDF generation failed');
+        return response.blob();
+    })
+    .then(blob => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `SmartVet_Report_${new Date().toISOString().slice(0,10)}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(url);
+        
+        // Show success message
+        showNotification('PDF downloaded successfully!', 'success');
+    })
+    .catch(error => {
+        showNotification('Error generating PDF: ' + error, 'error');
+    })
+    .finally(() => {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+    });
+}
+
+// Share on WhatsApp
+function shareWhatsApp() {
+    const text = `SmartVet Result: {{ prediction }} ({{ "%.2f"|format(confidence) }}% confidence) - Check your pet's skin health with SmartVet!`;
+    const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+    window.open(url, '_blank');
+}
+
+// Share via Email
+function shareEmail() {
+    const subject = `SmartVet Results for {{ prediction }}`;
+    const body = `I used SmartVet to analyze my dog's skin condition.
+
+Results:
+- Disease: {{ prediction }}
+- Confidence: {{ "%.2f"|format(confidence) }}%
+- Description: {{ disease_info.description }}
+
+Check it out: ${window.location.href}`;
+    
+    window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+// Copy Results to Clipboard
+function copyResults() {
+    const text = `SmartVet Analysis Results
+━━━━━━━━━━━━━━━━━━━━━━━
+Disease: {{ prediction }}
+Confidence: {{ "%.2f"|format(confidence) }}%
+
+Description:
+{{ disease_info.description }}
+
+Symptoms:
+{{ disease_info.symptoms }}
+
+Treatment:
+{{ disease_info.treatment }}
+
+Prevention:
+{{ disease_info.prevention }}
+━━━━━━━━━━━━━━━━━━━━━━━
+Generated by SmartVet - AI-Powered Dog Skin Disease Detection`;
+
+    navigator.clipboard.writeText(text).then(() => {
+        showNotification('Results copied to clipboard!', 'success');
+    }).catch(() => {
+        showNotification('Failed to copy results', 'error');
+    });
+}
+
+// Show notification function
+function showNotification(message, type) {
+    // Remove existing notifications
+    const existing = document.querySelector('.feature-notification');
+    if (existing) existing.remove();
+    
+    // Create notification
+    const notification = document.createElement('div');
+    notification.className = 'feature-notification';
+    notification.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        padding: 15px 25px;
+        background: ${type === 'success' ? '#28a745' : '#dc3545'};
+        color: white;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        z-index: 10000;
+        animation: slideIn 0.3s ease;
+        font-size: 14px;
+    `;
+    notification.innerHTML = message;
+    
+    document.body.appendChild(notification);
+    
+    // Auto remove after 3 seconds
+    setTimeout(() => {
+        notification.style.animation = 'slideOut 0.3s ease';
+        setTimeout(() => notification.remove(), 300);
+    }, 3000);
+}
+
+// Add CSS animations
+const style = document.createElement('style');
+style.textContent = `
+    @keyframes slideIn {
+        from { transform: translateX(100%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+    }
+    @keyframes slideOut {
+        from { transform: translateX(0); opacity: 1; }
+        to { transform: translateX(100%); opacity: 0; }
+    }
+`;
+document.head.appendChild(style);
+</script>
+{% endif %}
+
+<!-- Auto-scroll to results if present - this can stay outside the if block -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const results = document.querySelector('.results-section');
+    if (results) {
+        results.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+});
+</script>
+
+{% endblock %}

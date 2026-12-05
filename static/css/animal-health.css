@@ -1,0 +1,87 @@
+.animal-health-page { padding: 56px 0 72px; background: #f6f8fb; min-height: 70vh; }
+.animal-health-container { max-width: 1040px; }
+.animal-health-header { text-align: center; max-width: 760px; margin: 0 auto 26px; }
+.animal-health-header h1 { margin: 4px 0 12px; color: #223047; font-size: clamp(2rem, 4vw, 3rem); }
+.animal-health-header p { color: #65738a; line-height: 1.65; }
+.animal-health-header .eyebrow { color: #4b68d1; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: .8rem; }
+.dataset-notice, .animal-form-error { border-radius: 12px; padding: 15px 18px; line-height: 1.55; margin: 18px 0; }
+.dataset-notice { background: #fff7df; border: 1px solid #f3dda0; color: #675424; }
+.animal-form-error { background: #fff0ef; border: 1px solid #f0c4c0; color: #8e2d25; }
+.animal-form, .animal-results { background: #fff; border: 1px solid #e6eaf0; border-radius: 18px; box-shadow: 0 12px 34px rgba(34,48,71,.06); padding: clamp(18px, 4vw, 34px); }
+.animal-form-section + .animal-form-section { border-top: 1px solid #edf0f4; margin-top: 28px; padding-top: 24px; }
+.animal-form-section h2, .animal-results h2 { color: #26364d; font-size: 1.3rem; margin: 0 0 16px; }
+.animal-section-hint { color: #718096; margin: -8px 0 16px; font-size: .92rem; }
+.animal-fields-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.animal-field { display: flex; flex-direction: column; gap: 7px; color: #34435a; font-weight: 600; font-size: .92rem; }
+.animal-field input, .animal-field select { border: 1px solid #d8dee8; border-radius: 9px; min-height: 44px; padding: 10px 12px; background: #fff; color: #25334a; font: inherit; font-weight: 400; }
+.animal-field input:focus, .animal-field select:focus { outline: 3px solid rgba(76,105,214,.18); border-color: #526fd0; }
+.animal-submit { display: block; margin: 28px auto 0; border: 0; border-radius: 10px; padding: 13px 22px; color: #fff; background: #4967cf; font: inherit; font-weight: 700; cursor: pointer; }
+.animal-submit:hover { background: #3855b7; }
+.animal-results { margin-top: 28px; }
+.animal-results > p { color: #65738a; line-height: 1.55; }
+.animal-prediction-list { display: grid; gap: 12px; margin-top: 18px; }
+.animal-prediction-card { border: 1px solid #e6eaf0; border-radius: 12px; padding: 16px; }
+.animal-prediction-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline; }
+.animal-prediction-heading h3 { color: #26364d; margin: 0; font-size: 1.08rem; }
+.animal-prediction-heading span, .animal-prediction-card p { color: #6c798d; font-size: .87rem; }
+.animal-match-track { height: 8px; background: #edf0f7; border-radius: 99px; overflow: hidden; margin-top: 12px; }
+.animal-match-track div { height: 100%; background: linear-gradient(90deg, #45b6a3, #526fd0); border-radius: inherit; }
+.animal-prediction-card p { margin: 10px 0 0; }
+.animal-neighbor-details { margin-top: 20px; color: #34435a; }
+.animal-neighbor-details summary { cursor: pointer; font-weight: 700; }
+.animal-table-wrap { overflow-x: auto; margin-top: 12px; }
+.animal-table-wrap table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.animal-table-wrap th, .animal-table-wrap td { padding: 10px 12px; border-bottom: 1px solid #edf0f4; text-align: left; }
+.animal-table-wrap th { color: #526177; background: #f7f8fb; }
+.animal-disclaimer { margin-top: 20px; border-left: 4px solid #e1ae34; padding: 10px 14px; background: #fff9e8; color: #695727 !important; }
+@media (max-width: 640px) { .animal-health-page { padding: 34px 0 48px; } .animal-fields-grid { grid-template-columns: 1fr; } .animal-prediction-heading { display: block; } .animal-prediction-heading span { display: block; margin-top: 5px; } }
+
+/* Shared visual language with the refreshed FurVision home page. */
+.animal-health-page { padding: 58px 0 78px; background: #f5f8f5; }
+.animal-health-container { max-width: 1080px; }
+.animal-health-header { margin-bottom: 30px; }
+.animal-health-header h1 { color: #203a30; font-family: 'Manrope', sans-serif; letter-spacing: -.045em; }
+.animal-health-header p { color: #697a72; }
+.animal-health-header .eyebrow { color: #176b57; font-size: .74rem; letter-spacing: .13em; }
+.dataset-notice { border-color: #eadfbe; border-radius: 12px; color: #665834; background: #fbf7ed; font-size: .9rem; }
+.animal-form, .animal-results { border-color: #e2eae4; border-radius: 16px; box-shadow: 0 10px 32px rgba(32,58,46,.06); }
+.animal-form-section h2, .animal-results h2 { color: #273e33; font-family: 'Manrope', sans-serif; font-size: 1.18rem; }
+.animal-field { color: #40564a; font-size: .87rem; }
+.animal-field input, .animal-field select { min-height: 48px; border-color: #d9e3dc; border-radius: 9px; color: #273c31; background-color: #fcfdfb; transition: border-color .18s ease, box-shadow .18s ease; }
+.animal-field input:hover, .animal-field select:hover { border-color: #aebfb3; }
+.animal-field input:focus, .animal-field select:focus { outline: none; border-color: #39816a; box-shadow: 0 0 0 4px rgba(48,124,94,.13); }
+.animal-submit { min-height: 48px; padding: 13px 22px; border-radius: 9px; background: #176b57; box-shadow: 0 6px 16px rgba(23,107,87,.16); transition: transform .18s ease, background .18s ease, box-shadow .18s ease; }
+.animal-submit:hover { background: #105342; box-shadow: 0 9px 22px rgba(23,107,87,.2); transform: translateY(-1px); }
+.animal-results { padding: clamp(20px, 4vw, 36px); }
+.animal-prediction-card { border-color: #e3ebe5; border-radius: 12px; background: #fdfefc; }
+.animal-prediction-heading h3 { color: #283e33; }
+.animal-match-track { background: #e8eee9; }
+.animal-match-track div { background: linear-gradient(90deg, #3b8a6b, #75ad87); }
+.animal-disclaimer { border-left-color: #c39b4c; border-radius: 0 9px 9px 0; background: #fbf7ed; color: #695b3d !important; }
+.animal-table-wrap th { color: #465b4f; background: #f2f6f2; }
+.animal-table-wrap td { color: #586a60; }
+@media (max-width: 640px) { .animal-health-page { padding: 38px 0 54px; } .dataset-notice { padding: 13px 15px; } .animal-form, .animal-results { border-radius: 13px; } }
+
+/* Golden taupe page accents */
+.animal-health-page { background: #f5f1e9; }
+.animal-health-header h1 { color: #40382e; }
+.animal-health-header p { color: #786f64; }
+.animal-health-header .eyebrow { color: #92794b; }
+.dataset-notice { border-color: #e5dac3; color: #68593e; background: #f8f3e8; }
+.animal-form, .animal-results { border-color: #e8dfd1; background: #fffdf9; box-shadow: 0 10px 32px rgba(75,62,46,.07); }
+.animal-form-section h2, .animal-results h2 { color: #453d32; }
+.animal-section-hint { color: #81776b; }
+.animal-field { color: #554b3e; }
+.animal-field input, .animal-field select { border-color: #e2d8c8; color: #443c32; background-color: #fffefa; }
+.animal-field input:hover, .animal-field select:hover { border-color: #b9a987; }
+.animal-field input:focus, .animal-field select:focus { border-color: #a88c58; box-shadow: 0 0 0 4px rgba(182,154,98,.16); }
+.animal-submit { background: #75644d; box-shadow: 0 6px 16px rgba(91,76,58,.16); }
+.animal-submit:hover { background: #5b4c3a; box-shadow: 0 9px 22px rgba(91,76,58,.2); }
+.animal-prediction-card { border-color: #e8dfd1; background: #fffefa; }
+.animal-prediction-heading h3 { color: #453d32; }
+.animal-prediction-heading span, .animal-prediction-card p { color: #786f64; }
+.animal-match-track { background: #eee8dd; }
+.animal-match-track div { background: linear-gradient(90deg, #a58b59, #c8ae79); }
+.animal-disclaimer { border-left-color: #b69a62; background: #f8f3e8; color: #68593e !important; }
+.animal-table-wrap th { color: #554b3e; background: #f4efe6; }
+.animal-table-wrap td { color: #6e6559; }

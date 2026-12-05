@@ -1,0 +1,344 @@
+{% extends "base.html" %}
+
+{% block title %}Multi-Species Skin Scan | SmartVet{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/species-scan.css') }}">{% endblock %}
+
+{% block content %}
+<section class="species-scan-page">
+    <div class="container species-scan-container">
+        <header class="species-scan-header">
+            <p class="eyebrow">Animal skin photo screening</p>
+            <h1>Capture a photo, then choose an animal</h1>
+            <p>One scan flow for dogs, cats, cattle, and birds. Each available species uses its own image model and supported categories.</p>
+        </header>
+
+        {% if error %}<div class="species-scan-error" role="alert">{{ error }}</div>{% endif %}
+
+        <form class="species-scan-form" method="POST" enctype="multipart/form-data">
+            <section class="species-upload-section" aria-labelledby="photo-step-title">
+                <p class="scan-step">Step 1</p>
+                <div class="species-upload-icon"><i class="fas fa-camera" aria-hidden="true"></i></div>
+                <h2 id="photo-step-title">Add a skin photo</h2>
+                <p>Take a live camera photo, use your device camera, or choose an existing image.</p>
+                <div class="scan-camera-actions">
+                    <button class="species-file-button" type="button" id="startScanCamera"><i class="fas fa-video" aria-hidden="true"></i> Start camera</button>
+                    <button class="species-file-button secondary" type="button" id="captureScanPhoto" disabled><i class="fas fa-camera" aria-hidden="true"></i> Capture photo</button>
+                    <label for="speciesImage" class="species-file-button"><i class="fas fa-image" aria-hidden="true"></i> Choose image</label>
+                    <label for="deviceCameraInput" class="species-file-button secondary"><i class="fas fa-mobile-alt" aria-hidden="true"></i> Device camera</label>
+                </div>
+                <input id="speciesImage" name="file" type="file" accept="image/png,image/jpeg,image/gif" required>
+                <input id="deviceCameraInput" type="file" accept="image/*" capture="environment">
+                <video id="scanCameraPreview" playsinline autoplay muted aria-label="Live camera preview"></video>
+                <img id="speciesPhotoPreview" alt="Selected photo preview">
+                <canvas id="scanCaptureCanvas" hidden></canvas>
+                <p id="speciesFileName" class="species-file-name" aria-live="polite">No photo selected</p>
+                <p id="photoSuitabilityStatus" class="photo-suitability-status" role="status" aria-live="polite">Choose or capture a photo to check its size and visibility.</p>
+                <label class="photo-confirmation" for="animalPhotoConfirm">
+                    <input id="animalPhotoConfirm" name="photo_confirmed" type="checkbox" value="yes" required>
+                    <span>I checked the preview: it clearly shows the selected animal’s skin, not a person or unrelated object.</span>
+                </label>
+                <p id="scanCameraStatus" class="scan-camera-status" role="status"></p>
+            </section>
+
+            <fieldset class="species-picker">
+                <legend><span class="scan-step">Step 2</span>Select the animal</legend>
+                <div class="species-card-grid">
+                    {% for option in species_options %}
+                    <label class="species-card {% if not option.ready %}unavailable{% endif %} {% if selected_species == option.id %}selected{% endif %}">
+                        <input type="radio" name="species" value="{{ option.id }}"
+                               {% if selected_species == option.id %}checked{% endif %}
+                               {% if not option.ready %}disabled{% endif %}>
+                        <span class="species-card-icon">
+                            {% if option.id == 'dog' %}<i class="fas fa-dog" aria-hidden="true"></i>
+                            {% elif option.id == 'cattle' %}<i class="fas fa-cow" aria-hidden="true"></i>
+                            {% elif option.id == 'cat' %}<i class="fas fa-cat" aria-hidden="true"></i>
+                            {% else %}<i class="fas fa-dove" aria-hidden="true"></i>{% endif %}
+                        </span>
+                        <span class="species-card-name">{{ option.name }}</span>
+                        <span class="species-card-scope">{{ option.scope }}</span>
+                        {% if option.status is defined %}<span class="species-card-status">{{ option.status }}</span>{% elif not option.ready %}<span class="species-card-status">Model not trained yet</span>{% endif %}
+                    </label>
+                    {% endfor %}
+                </div>
+            </fieldset>
+
+            <section class="symptom-check" aria-labelledby="symptomCheckTitle">
+                <p class="scan-step">Step 3</p>
+                <h2 id="symptomCheckTitle">Check for important symptoms</h2>
+                <p>Answer about this animal and its group. These answers help rerank the model’s top three labels and calculate a separate urgency tier.</p>
+                <div class="symptom-question-grid">
+                    <fieldset class="symptom-question"><legend>1. Fever, or eating/drinking noticeably less than usual?</legend><label><input type="radio" name="q1" value="yes" required {% if symptom_answers.q1 == true %}checked{% endif %}> Yes</label><label><input type="radio" name="q1" value="no" required {% if symptom_answers.q1 == false %}checked{% endif %}> No</label></fieldset>
+                    <fieldset class="symptom-question"><legend>2. Are multiple animals affected, or is it spreading quickly?</legend><label><input type="radio" name="q2" value="yes" required {% if symptom_answers.q2 == true %}checked{% endif %}> Yes</label><label><input type="radio" name="q2" value="no" required {% if symptom_answers.q2 == false %}checked{% endif %}> No</label></fieldset>
+                    <fieldset class="symptom-question"><legend>3. Any trouble breathing, seizure, collapse, or loss of balance?</legend><label><input type="radio" name="q3" value="yes" required {% if symptom_answers.q3 == true %}checked{% endif %}> Yes</label><label><input type="radio" name="q3" value="no" required {% if symptom_answers.q3 == false %}checked{% endif %}> No</label></fieldset>
+                    <fieldset class="symptom-question"><legend>4. Has the animal been getting noticeably worse quickly?</legend><label><input type="radio" name="q4" value="yes" required {% if symptom_answers.q4 == true %}checked{% endif %}> Yes</label><label><input type="radio" name="q4" value="no" required {% if symptom_answers.q4 == false %}checked{% endif %}> No</label></fieldset>
+                </div>
+                <p class="symptom-emergency-note">If breathing is difficult, the animal collapses, or a seizure is happening, contact a veterinarian immediately. Don’t wait for a scan.</p>
+            </section>
+
+            <button class="species-submit" id="analyzeSpeciesPhoto" type="submit"><i class="fas fa-magnifying-glass" aria-hidden="true"></i> Analyze photo</button>
+
+            <p class="species-scan-disclaimer"><i class="fas fa-circle-info" aria-hidden="true"></i> Results are AI-assisted image screening, not a veterinary diagnosis. The experimental cat model scored 66.1% on its held-out test set and may misclassify photos; it does not detect unrelated or invalid images. Cat, cattle, and bird models only recognize their listed categories, so submit relevant animal photos only.</p>
+        </form>
+
+        {% if result %}
+        <section class="species-result" aria-live="polite">
+            <div class="print-report-brand"><span>SmartVet</span><small>ANIMAL HEALTH · PHOTO SCREENING RECORD</small></div>
+            <div class="species-result-heading">
+                <div><p class="eyebrow">{{ 'Cattle' if selected_species == 'cattle' else 'Bird' if selected_species == 'bird' else 'Cat' if selected_species == 'cat' else 'Dog' }} hybrid photo screening</p><h2>{{ result.prediction }}</h2></div>
+                <div class="species-score"><strong>{{ "%.1f"|format(result.confidence) }}%</strong><span>image-model score<br>not a probability</span></div>
+            </div>
+            <section class="triage-banner triage-{{ result.triage.tier }}" aria-labelledby="triageTitle" role="status">
+                <div><p class="eyebrow">Urgency guidance · provisional</p><h3 id="triageTitle">{{ 'Emergency — contact a veterinarian now' if result.triage.tier == 'red' else 'Veterinary consultation recommended' if result.triage.tier == 'yellow' else 'Monitor closely' }}</h3></div>
+                <p>{{ result.triage.action }}</p>
+                <small>{{ result.triage.reason }} Urgency score: {{ "%.0f"|format(result.triage.score * 100) }}/100. This rule-based score is not clinically validated.</small>
+                <details class="triage-method"><summary>How the urgency score works</summary><p>Inputs: label risk {{ "%.0f"|format(result.triage.base_risk * 100) }}/100; Q1 {{ 'Yes' if result.symptoms.q1 else 'No' }}; Q2 {{ 'Yes' if result.symptoms.q2 else 'No' }}; Q3 {{ 'Yes' if result.symptoms.q3 else 'No' }}; Q4 {{ 'Yes' if result.symptoms.q4 else 'No' }}. U = 0.40 × label risk + 0.20 × Q1 + 0.15 × Q2 + 0.15 × Q3 + 0.10 × Q4. RED is triggered at 70/100 or by overrides; YELLOW starts at 40/100, and an image score under 50% with any Yes answer also routes to YELLOW. Q1, Q2, or Q4 Yes, an Invalid dog photo, or a provisional high-risk label also prevents GREEN.</p><p>Breathing difficulty, seizure, collapse, or loss of balance (Q3) triggers RED regardless of score. Q1 and Q4 together trigger RED. A high-risk cattle/bird label with multiple affected animals or compatible symptoms also triggers urgent official guidance. These extra safeguards are conservative project rules. Disease weights and symptom profiles are provisional heuristics and need veterinary validation.</p></details>
+                <nav class="triage-sources" aria-label="Urgency guidance sources">
+                    {% if selected_species in ['dog', 'cat'] %}<a href="https://www.msdvetmanual.com/multimedia/table/when-to-see-a-veterinarian" target="_blank" rel="noopener noreferrer">MSD Veterinary Manual: emergency signs</a>{% endif %}
+                    {% if selected_species == 'cattle' and result.prediction == 'Foot-and-mouth' %}<a href="https://www.woah.org/en/disease/foot-and-mouth-disease/" target="_blank" rel="noopener noreferrer">WOAH: foot-and-mouth disease guidance</a>{% endif %}
+                    {% if selected_species == 'cattle' and result.prediction == 'Lumpy skin' %}<a href="https://www.fao.org/fileadmin/user_upload/reu/europe/documents/TAD/LSD_poster_English.pdf" target="_blank" rel="noopener noreferrer">FAO: lumpy skin disease signs</a>{% endif %}
+                    {% if selected_species == 'bird' %}<a href="https://www.aphis.usda.gov/livestock-poultry-disease/avian/virulent-newcastle" target="_blank" rel="noopener noreferrer">USDA APHIS: Newcastle disease guidance</a>{% endif %}
+                </nav>
+            </section>
+            {% if result.is_uncertain %}
+            <section class="multi-angle-prompt" aria-labelledby="multiAngleTitle">
+                <p class="eyebrow">Low or close model scores</p>
+                <h3 id="multiAngleTitle">This scan is uncertain</h3>
+                <p>The model’s top score is low or close to another category. This is a rough prompt based on raw model scores, not a validated confidence cutoff. You can add up to two more clear views of the same area, such as a close-up and a wider photo. Different angles may help show the skin more clearly, but they cannot confirm a diagnosis.</p>
+                <form method="POST" enctype="multipart/form-data" class="multi-angle-form">
+                    <input type="hidden" name="scan_action" value="compare_angles">
+                    <input type="hidden" name="species" value="{{ selected_species }}">
+                    <input type="hidden" name="original_image" value="{{ result.uploaded_image }}">
+                    {% for key in ['q1', 'q2', 'q3', 'q4'] %}<input type="hidden" name="{{ key }}" value="{{ 'yes' if result.symptoms[key] else 'no' }}">{% endfor %}
+                    <label for="additionalSkinPhotos">Add 1–2 photos from different angles</label>
+                    <input id="additionalSkinPhotos" name="angle_files" type="file" accept="image/png,image/jpeg,image/gif" multiple required>
+                    <small>Use the same animal, bright even lighting, and photos that are in focus.</small>
+                    <label class="photo-confirmation" for="anglesConfirmed">
+                        <input id="anglesConfirmed" name="angles_confirmed" type="checkbox" value="yes" required>
+                        <span>I confirm these photos show the same animal and affected skin area.</span>
+                    </label>
+                    <button type="submit" class="species-submit"><i class="fas fa-images" aria-hidden="true"></i> Compare photo views</button>
+                </form>
+            </section>
+            {% endif %}
+            {% if result.photo_results|length > 1 %}
+            <section class="multi-angle-results" aria-labelledby="multiAngleResultsTitle">
+                <h3 id="multiAngleResultsTitle">Results from each photo</h3>
+                <p class="multi-angle-agreement {% if not result.photos_agree %}disagreed{% endif %}" role="status">
+                    {% if result.photos_agree %}All photos selected the same category. Agreement is a consistency check, not confirmation that the result is correct.{% else %}The photos produced different categories. Treat this scan as inconclusive and ask a veterinarian to assess the animal.{% endif %}
+                </p>
+                <div class="multi-angle-photo-grid">
+                    {% for photo in result.photo_results %}
+                    <article class="multi-angle-photo-card">
+                        <img src="{{ url_for('static', filename='uploads/' + photo.filename) }}" alt="Photo {{ loop.index }} of the affected skin area">
+                        <strong>Photo {{ loop.index }}: {{ photo.prediction }}</strong>
+                        <span>Image-model score for this label: {{ "%.1f"|format(photo.confidence) }}%</span>
+                        {% if photo.fusion_scores %}<small>Hybrid ranking score: {{ "%.1f"|format(photo.fusion_scores[0].final_score * 100) }}% (not a probability)</small>{% endif %}
+                    </article>
+                    {% endfor %}
+                </div>
+            </section>
+            {% endif %}
+            <div class="species-result-actions" aria-label="Save or share this scan">
+                <button type="button" class="result-action-button primary" id="downloadCareSheet"><i class="fas fa-file-pdf" aria-hidden="true"></i> Download A4 PDF</button>
+                <button type="button" class="result-action-button" id="printCareSheet"><i class="fas fa-print" aria-hidden="true"></i> Print care sheet</button>
+                <button type="button" class="result-action-button" id="shareWhatsApp"><i class="fab fa-whatsapp" aria-hidden="true"></i> WhatsApp</button>
+                <button type="button" class="result-action-button" id="copyScanSummary"><i class="fas fa-copy" aria-hidden="true"></i> Copy summary</button>
+            </div>
+            <p class="result-action-status" id="resultActionStatus" role="status" aria-live="polite"></p>
+            <div class="species-result-grid">
+                <div class="species-result-photo"><img src="{{ url_for('static', filename='uploads/' + result.uploaded_image) }}" alt="Uploaded animal skin photo"></div>
+                <div class="species-result-details">
+                    <h3>Hybrid screening result</h3>
+                    <p>The image model’s first choice was <strong>{{ result.image_prediction }}</strong>. The displayed label is reranked using the image model’s top three scores and your symptom answers. This is not a confirmed diagnosis.</p>
+                    {% if result.fusion_scores %}
+                    <h3>Top three after symptom matching</h3>
+                    <p class="fusion-score-note">Final ranking score = 65% image-model score + 35% symptom match. These are ranking values, not disease probabilities.</p>
+                    <ul class="species-score-list">
+                        {% for item in result.fusion_scores %}
+                        <li class="fusion-score-row"><strong>{{ item.name }}</strong><span>Final {{ "%.1f"|format(item.final_score * 100) }}%</span><small>Image {{ "%.1f"|format(item.image_score * 100) }}% · Symptoms {{ "%.1f"|format(item.symptom_match * 100) }}%</small><span class="species-score-track"><i style="width: {{ item.final_score * 100 }}%"></i></span></li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                </div>
+            </div>
+            {% if result.gradcam_image %}
+            <figure class="species-gradcam"><img src="{{ url_for('static', filename='uploads/' + result.gradcam_image) }}" alt="Grad-CAM overlay for the selected category"><figcaption>Grad-CAM highlights image regions that influenced the model; it does not confirm a diagnosis.</figcaption></figure>
+            {% endif %}
+            <section class="result-care-guide" aria-labelledby="careGuideTitle">
+                <header class="care-guide-heading"><p class="eyebrow">A plain-language guide</p><h3 id="careGuideTitle">What this result may mean</h3><p>{{ result.guide.overview }}</p></header>
+                <div class="care-guide-grid">
+                    <article class="care-guide-card"><h4><i class="fas fa-shield-heart" aria-hidden="true"></i> Basic precautions</h4><ul>{% for item in result.guide.precautions %}<li>{{ item }}</li>{% endfor %}</ul></article>
+                    <article class="care-guide-card care-guide-urgent"><h4><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> When to contact a veterinarian</h4><ul>{% for item in result.guide.urgent_signs %}<li>{{ item }}</li>{% endfor %}</ul></article>
+                </div>
+                {% if result.guide.people_note %}<p class="care-guide-people"><i class="fas fa-people-arrows-left-right" aria-hidden="true"></i><span><strong>People and other animals</strong>{{ result.guide.people_note }}</span></p>{% endif %}
+                {% if result.guide.sources %}<div class="care-guide-sources"><strong>Source guidance</strong>{% for source in result.guide.sources %}<a href="{{ source.url }}" target="_blank" rel="noopener noreferrer">{{ source.label }} <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></a>{% endfor %}</div>{% endif %}
+                <p class="care-guide-note">These notes are general education, not a diagnosis or treatment plan. Follow a qualified veterinarian’s advice and local animal-health instructions.</p>
+            </section>
+            <p class="species-result-disclaimer">{% if selected_species in ['cat', 'cattle', 'bird'] %}This model has not been trained to reject unrelated or invalid photos yet. Treat this as an experimental result and consult a veterinarian for diagnosis, especially if the animal is unwell.{% else %}Consult a veterinarian for diagnosis and care, especially if the animal is unwell or symptoms are severe.{% endif %}</p>
+            <section class="print-vet-notes" aria-label="Notes for your veterinarian"><h3>Notes for your veterinarian</h3><div></div><div></div><div></div></section>
+            <p class="print-only-disclaimer">This is an AI-assisted photo screening record, not a diagnosis or treatment plan. Raw model scores are not calibrated probabilities. Seek veterinary care for concerning or worsening symptoms.</p>
+        </section>
+        {% endif %}
+    </div>
+</section>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const fileInput = document.getElementById('speciesImage');
+    const fileName = document.getElementById('speciesFileName');
+    const deviceInput = document.getElementById('deviceCameraInput');
+    const video = document.getElementById('scanCameraPreview');
+    const photoPreview = document.getElementById('speciesPhotoPreview');
+    const canvas = document.getElementById('scanCaptureCanvas');
+    const startButton = document.getElementById('startScanCamera');
+    const captureButton = document.getElementById('captureScanPhoto');
+    const status = document.getElementById('scanCameraStatus');
+    const photoStatus = document.getElementById('photoSuitabilityStatus');
+    const analyzeButton = document.getElementById('analyzeSpeciesPhoto');
+    const photoConfirm = document.getElementById('animalPhotoConfirm');
+    let stream = null;
+    let previewUrl = null;
+    let photoIsLargeEnough = false;
+
+    async function checkPhoto(file) {
+        photoIsLargeEnough = false;
+        photoConfirm.checked = false;
+        analyzeButton.disabled = true;
+        photoStatus.textContent = 'Checking image dimensions and visibility…';
+        try {
+            const image = await createImageBitmap(file);
+            if (image.width < 180 || image.height < 180) {
+                photoStatus.textContent = `This photo is too small (${image.width} × ${image.height}). Use a clearer image at least 180 × 180 pixels.`;
+                image.close();
+                return;
+            }
+            const sample = document.createElement('canvas');
+            sample.width = 32;
+            sample.height = 32;
+            const context = sample.getContext('2d', { willReadFrequently: true });
+            context.drawImage(image, 0, 0, sample.width, sample.height);
+            const pixels = context.getImageData(0, 0, sample.width, sample.height).data;
+            let brightness = 0;
+            for (let i = 0; i < pixels.length; i += 4) {
+                brightness += (0.2126 * pixels[i]) + (0.7152 * pixels[i + 1]) + (0.0722 * pixels[i + 2]);
+            }
+            brightness /= (pixels.length / 4);
+            image.close();
+            photoIsLargeEnough = true;
+            if (brightness < 35 || brightness > 225) {
+                photoStatus.textContent = 'The image looks very dark or washed out. Better lighting may improve the scan; check the preview before continuing.';
+            } else {
+                photoStatus.textContent = 'Image size looks suitable. Check that the skin is in focus and the selected animal is correct.';
+            }
+            analyzeButton.disabled = !photoConfirm.checked;
+        } catch (error) {
+            photoStatus.textContent = 'This image could not be opened. Choose another JPG, PNG, or GIF photo.';
+        }
+    }
+
+    function showPhoto(file) {
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = URL.createObjectURL(file);
+        photoPreview.src = previewUrl;
+        photoPreview.style.display = 'block';
+    }
+    function setPhoto(file) {
+        if (!file) return;
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        fileInput.files = transfer.files;
+        fileName.textContent = file.name;
+        showPhoto(file);
+        checkPhoto(file);
+    }
+    fileInput.addEventListener('change', function () {
+        if (this.files && this.files[0]) {
+            fileName.textContent = this.files[0].name;
+            showPhoto(this.files[0]);
+            checkPhoto(this.files[0]);
+        }
+    });
+    photoConfirm.addEventListener('change', function () {
+        analyzeButton.disabled = !photoIsLargeEnough || !this.checked;
+    });
+    deviceInput.addEventListener('change', function () { setPhoto(this.files && this.files[0]); });
+    startButton.addEventListener('click', async function () {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+            video.srcObject = stream;
+            video.style.display = 'block';
+            captureButton.disabled = false;
+            status.textContent = 'Camera ready. Frame the skin area and capture the photo.';
+        } catch (error) {
+            status.textContent = 'Camera unavailable or permission denied. Choose an image or use the device camera.';
+        }
+    });
+    captureButton.addEventListener('click', function () {
+        if (!video.videoWidth) return;
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext('2d').drawImage(video, 0, 0);
+        canvas.toBlob(function (blob) {
+            if (blob) setPhoto(new File([blob], `animal_skin_scan_${Date.now()}.jpg`, { type: 'image/jpeg' }));
+        }, 'image/jpeg', 0.92);
+        if (stream) stream.getTracks().forEach(track => track.stop());
+        stream = null;
+        video.srcObject = null;
+        video.style.display = 'none';
+        captureButton.disabled = true;
+        status.textContent = 'Photo captured. Choose the animal, then analyze.';
+    });
+    window.addEventListener('pagehide', function () {
+        if (stream) stream.getTracks().forEach(track => track.stop());
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+    });
+});
+</script>
+{% if result %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const reportData = {{ {'species': selected_species, 'prediction': result.prediction, 'confidence': result.confidence, 'image': result.uploaded_image, 'triage': result.triage, 'fusion_scores': result.fusion_scores, 'symptoms': result.symptoms}|tojson }};
+    const status = document.getElementById('resultActionStatus');
+    const summary = `SmartVet photo screening — ${reportData.species}: ${reportData.prediction}. Image-model score for this label: ${Number(reportData.confidence).toFixed(1)}% (not a probability). Urgency: ${reportData.triage.tier.toUpperCase()} (${(Number(reportData.triage.score) * 100).toFixed(0)}/100). ${reportData.triage.action} This is not a diagnosis.`;
+    document.getElementById('downloadCareSheet').addEventListener('click', async function () {
+        this.disabled = true;
+        status.textContent = 'Preparing your A4 care sheet…';
+        try {
+            const response = await fetch('{{ url_for("export_pdf") }}', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(reportData)
+            });
+            if (!response.ok) {
+                const error = await response.json().catch(() => ({}));
+                throw new Error(error.error || 'The PDF could not be created.');
+            }
+            const fileUrl = URL.createObjectURL(await response.blob());
+            const link = document.createElement('a');
+            link.href = fileUrl;
+            link.download = 'SmartVet_Care_Sheet.pdf';
+            link.click();
+            URL.revokeObjectURL(fileUrl);
+            status.textContent = 'A4 care sheet downloaded.';
+        } catch (error) {
+            status.textContent = error.message;
+        } finally {
+            this.disabled = false;
+        }
+    });
+    document.getElementById('printCareSheet').addEventListener('click', function () { window.print(); });
+    document.getElementById('shareWhatsApp').addEventListener('click', function () {
+        window.open(`https://wa.me/?text=${encodeURIComponent(summary)}`, '_blank', 'noopener,noreferrer');
+        status.textContent = 'WhatsApp opened with a text summary. The animal photo is not included.';
+    });
+    document.getElementById('copyScanSummary').addEventListener('click', async function () {
+        try {
+            await navigator.clipboard.writeText(summary);
+            status.textContent = 'Screening summary copied. It does not include the image.';
+        } catch (error) {
+            status.textContent = 'Clipboard access is unavailable in this browser.';
+        }
+    });
+});
+</script>
+{% endif %}
+{% endblock %}

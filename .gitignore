@@ -1,0 +1,35 @@
+# Python environments and generated files
+.venv/
+venv/
+furvision_env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+
+# Local datasets and uploaded animal photos
+dataset/
+data/*
+!data/animal_disease_data.csv
+static/uploads/
+
+# Keep only the model artifacts required to run the submitted app
+models/*
+!models/furvision_model_improved.keras
+!models/cattle_skin_model.keras
+!models/bird_disease_model.keras
+!models/cat_skin_five_class_expanded_candidate.keras
+!models/cat_skin_five_class_expanded_labels.json
+!models/cat_skin_five_class_expanded_evaluation.txt
+
+# Local editor state, logs, and generated reports
+.vscode/
+*.log
+load_log*.txt
+*.sqlite3
+instance/

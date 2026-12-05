@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="about">
+    <div class="container">
+        <div class="about-header">
+            <h1>About SmartVet</h1>
+            <p>AI-assisted tools for an informed first look at animal health</p>
+        </div>
+
+        <div class="about-content">
+            <div class="about-section">
+                <h2>Our Mission</h2>
+                <p>
+                    SmartVet is a learning project that brings species-specific skin photo screening
+                    together with a symptom-based similar-record tool for multiple animal types. It is
+                    designed to help organize observations and encourage informed follow-up with a veterinarian.
+                </p>
+            </div>
+
+            <div class="about-section">
+                <h2>How It Works</h2>
+                <div class="process-steps">
+                    <div class="step">
+                        <div class="step-number">1</div>
+                        <div class="step-content">
+                            <h3>Capture a photo</h3>
+                            <p>Capture or upload a clear photo, then choose the animal</p>
+                        </div>
+                    </div>
+                    <div class="step">
+                        <div class="step-number">2</div>
+                        <div class="step-content">
+                            <h3>AI Analysis</h3>
+                            <p>Our deep learning model analyzes the image for patterns</p>
+                        </div>
+                    </div>
+                    <div class="step">
+                        <div class="step-number">3</div>
+                        <div class="step-content">
+                            <h3>Instant Results</h3>
+                            <p>Review an AI-assisted screening result and its model score</p>
+                        </div>
+                    </div>
+                    <div class="step">
+                        <div class="step-number">4</div>
+                        <div class="step-content">
+                            <h3>Expert Guidance</h3>
+                            <p>Use the result as context for a conversation with your veterinarian</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="about-section">
+                <h2>Technology</h2>
+                <div class="tech-grid">
+                    <div class="tech-card">
+                        <i class="fas fa-network-wired"></i>
+                        <h4>Deep Learning</h4>
+                        <p>MobileNetV2 convolutional neural network for six photo categories</p>
+                    </div>
+                    <div class="tech-card">
+                        <i class="fas fa-mobile-alt"></i>
+                        <h4>Web Technology</h4>
+                        <p>Modern web framework for seamless user experience</p>
+                    </div>
+                    <div class="tech-card">
+                        <i class="fas fa-database"></i>
+                        <h4>Data Processing</h4>
+                        <p>Image preprocessing and training-time augmentation</p>
+                    </div>
+                    <div class="tech-card">
+                        <i class="fas fa-shield-alt"></i>
+                        <h4>Visual explanation</h4>
+                        <p>Grad-CAM highlights image regions that influenced a model result</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="about-section">
+                <h2>Current project scope</h2>
+                <p>
+                    The dog image model screens for Healthy, Mange, Ringworm, Skin Tumor, Ticks, or Invalid.
+                    A separate cattle image model screens for Healthy, Foot-and-mouth, or Lumpy skin, and a bird model
+                    screens for Healthy, Coccidiosis, Newcastle disease, or Salmonellosis. The cattle, cat, and bird models
+                    do not yet reject unrelated photos. The experimental cat skin model covers Healthy, Dermatitis,
+                    Flea allergy, Ringworm, and Scabies; its latest held-out test accuracy is 66.1%, so its results
+                    should be treated cautiously and confirmed with a veterinarian.
+                    The symptom tool compares submitted details
+                    with records for eight animal types.
+                </p>
+            </div>
+
+            <div class="about-section disclaimer-box">
+                <h2>Important Disclaimer</h2>
+                <p>
+                    <strong>SmartVet is an AI-assisted tool and should not replace professional veterinary care.</strong> 
+                    Image scores are raw model scores, not calibrated probabilities. Symptom match shares
+                    describe similarity to records in a small dataset; they are not probabilities. SmartVet
+                    does not confirm a disease or provide a treatment plan. Consult a qualified veterinarian
+                    for diagnosis and care, especially if symptoms are worsening or severe.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

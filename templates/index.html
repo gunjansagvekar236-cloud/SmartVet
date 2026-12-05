@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}SmartVet | A clearer first look at animal health{% endblock %}
+
+{% block content %}
+<section class="home-hero">
+    <div class="home-hero-inner">
+        <div class="home-hero-copy">
+            <p class="home-eyebrow"><span></span> ANIMAL HEALTH, WITH CARE</p>
+            <h1>A clearer first look at your animal’s skin.</h1>
+            <p class="home-hero-description">Capture a photo, select the animal, and review an AI-assisted screening result. SmartVet also helps you compare symptoms with records for different animal types.</p>
+            <div class="home-hero-actions">
+                <a href="{{ url_for('species_scan') }}" class="home-primary-button"><i class="fas fa-camera" aria-hidden="true"></i> Start a skin scan</a>
+                <a href="{{ url_for('animal_health') }}" class="home-text-link">Explore symptom checker <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+            </div>
+            <div class="home-hero-note"><span class="home-note-icon"><i class="fas fa-heart-pulse" aria-hidden="true"></i></span><span><strong>A helpful starting point</strong><small>Designed to support—not replace—veterinary care</small></span></div>
+        </div>
+
+        <figure class="home-hero-photo">
+            <img src="{{ url_for('static', filename='images/smartvet-home-dog.jpg') }}" alt="A calm cream-colored dog in soft natural light">
+            <div class="home-photo-quote"><p>GOOD CARE STARTS WITH</p><h2>A CLOSER LOOK.</h2><span></span><small>SmartVet helps you take the next step.</small></div>
+            <div class="home-photo-label"><span class="home-photo-pulse"></span><span><strong>SmartVet skin scan</strong><small>Capture · Choose · Review</small></span></div>
+            <figcaption>Photo by <a href="https://unsplash.com/photos/a-dog-looking-at-the-camera-qu6uI-RvvXw" target="_blank" rel="noopener noreferrer">Ashley Anthony / Unsplash</a></figcaption>
+        </figure>
+    </div>
+</section>
+
+<section class="home-intro-strip" aria-label="SmartVet overview">
+    <div class="home-intro-inner">
+        <div><span class="intro-number">01</span><span><strong>Take a clear photo</strong><small>Upload an image or use your camera</small></span></div>
+        <div><span class="intro-number">02</span><span><strong>Choose the animal</strong><small>Use the matching species model</small></span></div>
+        <div><span class="intro-number">03</span><span><strong>Review with context</strong><small>See categories and visual highlights</small></span></div>
+    </div>
+</section>
+
+<section class="features home-tools">
+    <div class="container">
+        <div class="section-heading">
+            <p class="section-kicker">Explore SmartVet</p>
+            <h2>Two ways to understand what you’re seeing</h2>
+            <p>Start with a skin photo or explore symptoms and similar animal health records.</p>
+        </div>
+        <div class="features-grid">
+            <article class="feature-card">
+                <div class="feature-icon"><i class="fas fa-camera-retro" aria-hidden="true"></i></div>
+                <p class="feature-label">PHOTO SCREENING</p>
+                <h3>Species-aware skin scan</h3>
+                <p>Capture or upload a photo, select the animal, then view the categories recognized by its available image model. Grad-CAM can highlight image regions that influenced the result.</p>
+                <a class="feature-link" href="{{ url_for('species_scan') }}">Open skin scan <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+            </article>
+            <article class="feature-card">
+                <div class="feature-icon feature-icon-teal"><i class="fas fa-clipboard-list" aria-hidden="true"></i></div>
+                <p class="feature-label">SYMPTOM EXPLORER</p>
+                <h3>Compare animal health details</h3>
+                <p>Enter animal details and symptoms to find similar records for eight animal types. Review matching information as a starting point for follow-up.</p>
+                <a class="feature-link" href="{{ url_for('animal_health') }}">Explore symptoms <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+            </article>
+        </div>
+    </div>
+</section>
+
+<section class="home-categories">
+    <div class="container home-categories-inner">
+        <div class="home-category-copy">
+            <p class="section-kicker">A focused first look</p>
+            <h2>Skin categories depend on the animal you choose.</h2>
+            <p>Each image model recognizes a specific set of categories. The dog model includes an invalid-photo class; some other species models are still experimental and may not reject unrelated images.</p>
+            <a class="feature-link" href="{{ url_for('species_scan') }}">See supported categories <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+        </div>
+        <div class="home-category-pills" aria-label="Available dog model categories">
+            <span><i class="fas fa-circle-nodes" aria-hidden="true"></i> Mange</span>
+            <span><i class="fas fa-bacteria" aria-hidden="true"></i> Ringworm</span>
+            <span><i class="fas fa-bug" aria-hidden="true"></i> Ticks</span>
+            <span><i class="fas fa-bandage" aria-hidden="true"></i> Skin tumor</span>
+            <span><i class="fas fa-heart" aria-hidden="true"></i> Healthy</span>
+            <span><i class="fas fa-image" aria-hidden="true"></i> Invalid photo</span>
+        </div>
+    </div>
+</section>
+
+<section class="home-care-note">
+    <div class="home-care-inner">
+        <span class="home-care-icon"><i class="fas fa-stethoscope" aria-hidden="true"></i></span>
+        <div><p class="section-kicker">Made for responsible use</p><h2>Use the result to guide your next conversation.</h2><p>SmartVet offers an informational screening result. It does not confirm a disease or replace examination by a qualified veterinarian.</p></div>
+        <a href="{{ url_for('about') }}" class="home-care-link">Learn how it works <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+    </div>
+</section>
+{% endblock %}

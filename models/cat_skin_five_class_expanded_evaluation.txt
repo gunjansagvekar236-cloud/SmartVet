@@ -1,0 +1,27 @@
+SmartVet isolated cat-model baseline
+====================================
+Classes: Healthy, Dermatitis, Flea allergy, Ringworm, Scabies
+Source checkpoint for backbone: furvision_model_improved.keras
+Validation macro-F1 (checkpoint selection): 0.7558
+Held-out test images: 112
+Held-out test accuracy: 0.6607 (66.1%)
+Held-out test macro-F1: 0.6644
+Unique class counts before split: {"Dermatitis": 124, "Flea allergy": 148, "Healthy": 100, "Ringworm": 141, "Scabies": 236}
+
+Per-class metrics
+              precision    recall  f1-score   support
+
+     Healthy      0.519     0.933     0.667        15
+  Dermatitis      0.652     0.789     0.714        19
+Flea allergy      0.682     0.682     0.682        22
+    Ringworm      0.667     0.667     0.667        21
+     Scabies      0.842     0.457     0.593        35
+
+    accuracy                          0.661       112
+   macro avg      0.672     0.706     0.664       112
+weighted avg      0.702     0.661     0.655       112
+
+Confusion matrix (true rows, predicted columns)
+[[14, 0, 1, 0, 0], [0, 15, 2, 2, 0], [1, 3, 15, 3, 0], [0, 2, 2, 14, 3], [12, 3, 2, 2, 16]]
+
+LIMITATIONS: A single random image-level split is a preliminary estimate. The images have no animal/source IDs, so near-duplicate or same-source leakage may remain. Healthy images are mostly full-cat photos while many disease images are close crops; accuracy may reflect framing/background and overstate performance on real skin scans. Labels are treated as provided by the dataset owner; independent veterinary review of model behavior and safety guidance is still pending. Do not treat this screening result as a diagnosis.

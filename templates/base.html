@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="SmartVet offers AI-assisted animal skin photo screening and a multi-species symptom matching tool.">
+    <title>{% block title %}SmartVet - Animal Health{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/smartvet-mark.svg') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block page_styles %}{% endblock %}
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a class="nav-logo" href="{{ url_for('index') }}" aria-label="SmartVet home">
+                <span class="brand-mark" aria-hidden="true"><img src="{{ url_for('static', filename='images/smartvet-mark.svg') }}" alt=""></span>
+                <span class="brand-wordmark"><span>SmartVet</span><small>ANIMAL HEALTH</small></span>
+            </a>
+            <ul class="nav-menu" id="primary-navigation">
+                <li class="nav-item">
+                    <a href="{{ url_for('index') }}" class="nav-link {% if request.endpoint == 'index' %}active{% endif %}">Home</a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('species_scan') }}" class="nav-link {% if request.endpoint in ['detect', 'species_scan'] %}active{% endif %}">Skin scan</a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('animal_health') }}" class="nav-link {% if request.endpoint == 'animal_health' %}active{% endif %}">Symptom checker</a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('about') }}" class="nav-link {% if request.endpoint == 'about' %}active{% endif %}">About</a>
+                </li>
+            </ul>
+            <a class="nav-cta" href="{{ url_for('species_scan') }}">Start a scan <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+            <button class="hamburger" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="primary-navigation">
+                <span class="bar"></span>
+                <span class="bar"></span>
+                <span class="bar"></span>
+            </button>
+        </div>
+    </nav>
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+        <div class="footer-container">
+            <div class="footer-section">
+                <h3 class="footer-brand"><img src="{{ url_for('static', filename='images/smartvet-mark.svg') }}" alt="" aria-hidden="true"><span>SmartVet</span></h3>
+                <p>AI-assisted tools for an informed first look at animal health.</p>
+            </div>
+            <div class="footer-section">
+                <h4>Quick Links</h4>
+                <ul>
+                    <li><a href="{{ url_for('index') }}">Home</a></li>
+                    <li><a href="{{ url_for('species_scan') }}">Skin scan</a></li>
+                    <li><a href="{{ url_for('animal_health') }}">Animal Health</a></li>
+                    <li><a href="{{ url_for('about') }}">About</a></li>
+                </ul>
+            </div>
+            
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; {{ now().year }} SmartVet. Screening and similar-case results are informational and do not replace veterinary care.</p>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

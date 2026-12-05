@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}Animal Health Symptom Checker | SmartVet{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/animal-health.css') }}">{% endblock %}
+{% block content %}
+<section class="animal-health-page">
+    <div class="container animal-health-container">
+        <header class="animal-health-header">
+            <p class="eyebrow">All-animal symptom tool</p>
+            <h1>Animal Health Checker</h1>
+            <p>Choose an animal and enter the details from the CSV. SmartVet will find similar records for that same species and show their recorded disease labels.</p>
+        </header>
+
+        <div class="dataset-notice" role="note">
+            <strong>Prototype results:</strong> the attached dataset has {{ options.row_count if options else 431 }} records and {{ options.disease_count if options else 139 }} disease labels. Most labels have very few examples. The match scores below are not probabilities or veterinary diagnoses.
+        </div>
+
+        {% if error %}
+        <div class="animal-form-error" role="alert">{{ error }}</div>
+        {% endif %}
+
+        {% if options %}
+        <form method="POST" class="animal-form" id="animalHealthForm">
+            <div class="animal-form-section">
+                <h2>Animal details</h2>
+                <div class="animal-fields-grid">
+                    <label class="animal-field">
+                        <span>Animal type</span>
+                        <select name="Animal_Type" id="animalType" required>
+                            <option value="">Choose animal</option>
+                            {% for animal in options.animals %}
+                            <option value="{{ animal }}" {% if form_values.get('Animal_Type') == animal %}selected{% endif %}>{{ animal }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    <label class="animal-field">
+                        <span>Breed</span>
+                        <select name="Breed" id="animalBreed" required>
+                            <option value="unknown" {% if not form_values.get('Breed') or form_values.get('Breed') == 'unknown' %}selected{% endif %}>Unknown / not listed</option>
+                            {% for animal in options.animals %}
+                            <optgroup label="{{ animal }}">
+                                {% for breed in options.breeds_by_animal[animal] %}
+                                <option value="{{ animal }}::{{ breed }}" data-animal="{{ animal }}" {% if form_values.get('Breed') == animal ~ '::' ~ breed %}selected{% endif %}>{{ breed }}</option>
+                                {% endfor %}
+                            </optgroup>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    <label class="animal-field">
+                        <span>Age (years)</span>
+                        <input name="Age" type="number" min="0" max="100" step="0.1" value="{{ form_values.get('Age', '') }}" required>
+                    </label>
+                    <label class="animal-field">
+                        <span>Gender</span>
+                        <select name="Gender" required>
+                            <option value="">Choose gender</option>
+                            {% for gender in ['Male', 'Female'] %}
+                            <option value="{{ gender }}" {% if form_values.get('Gender') == gender %}selected{% endif %}>{{ gender }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    <label class="animal-field">
+                        <span>Weight (kg)</span>
+                        <input name="Weight" type="number" min="0.05" max="5000" step="0.1" value="{{ form_values.get('Weight', '') }}" required>
+                    </label>
+                    <label class="animal-field">
+                        <span>Duration of symptoms</span>
+                        <select name="Duration" required>
+                            <option value="">Choose duration</option>
+                            {% for duration in options.durations %}
+                            <option value="{{ duration }}" {% if form_values.get('Duration') == duration %}selected{% endif %}>{{ duration }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    <label class="animal-field">
+                        <span>Body temperature (°C)</span>
+                        <input name="Body_Temperature" type="number" min="25" max="50" step="0.1" value="{{ form_values.get('Body_Temperature', '') }}" required>
+                    </label>
+                    <label class="animal-field">
+                        <span>Heart rate (beats/min)</span>
+                        <input name="Heart_Rate" type="number" min="10" max="600" step="1" value="{{ form_values.get('Heart_Rate', '') }}" required>
+                    </label>
+                </div>
+            </div>
+
+            <div class="animal-form-section">
+                <h2>Main symptoms</h2>
+                <p class="animal-section-hint">Select up to four symptoms to match the dataset fields.</p>
+                <div class="animal-fields-grid">
+                    {% for slot in ['Symptom_1', 'Symptom_2', 'Symptom_3', 'Symptom_4'] %}
+                    <label class="animal-field">
+                        <span>Symptom {{ loop.index }}</span>
+                        <select name="{{ slot }}" required>
+                            <option value="No" {% if form_values.get(slot, 'No') == 'No' %}selected{% endif %}>No additional symptom</option>
+                            {% for symptom in options.symptoms %}
+                            <option value="{{ symptom }}" {% if form_values.get(slot) == symptom %}selected{% endif %}>{{ symptom }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="animal-form-section">
+                <h2>Other signs</h2>
+                <div class="animal-fields-grid">
+                    {% for flag in options.flags %}
+                    <label class="animal-field">
+                        <span>{{ flag.replace('_', ' ') }}</span>
+                        <select name="{{ flag }}" required>
+                            <option value="No" {% if form_values.get(flag, 'No') == 'No' %}selected{% endif %}>No</option>
+                            <option value="Yes" {% if form_values.get(flag) == 'Yes' %}selected{% endif %}>Yes</option>
+                        </select>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <button class="animal-submit" type="submit"><i class="fas fa-magnifying-glass"></i> Find similar cases</button>
+        </form>
+        {% endif %}
+
+        {% if result %}
+        <section class="animal-results" aria-live="polite">
+            <h2>Similar {{ result.animal }} records</h2>
+            <p>Compared with {{ result.species_examples }} {{ result.animal }} rows in the dataset. “Share of similar records” summarizes the nearest rows; it is not a chance or probability of disease.</p>
+            <div class="animal-prediction-list">
+                {% for prediction in result.predictions %}
+                <article class="animal-prediction-card">
+                    <div class="animal-prediction-heading">
+                        <h3>{{ prediction.disease }}</h3>
+                        <span>{{ prediction.relative_match }}% of nearest-record match weight</span>
+                    </div>
+                    <div class="animal-match-track"><div style="width: {{ prediction.relative_match }}%"></div></div>
+                    <p>Appears in {{ prediction.dataset_examples }} {{ result.animal }} dataset record(s); {{ prediction.nearest_records }} of the nearest records had this label.</p>
+                </article>
+                {% endfor %}
+            </div>
+            <details class="animal-neighbor-details">
+                <summary>View nearest records</summary>
+                <div class="animal-table-wrap">
+                    <table>
+                        <thead><tr><th>Recorded label</th><th>Breed</th><th>Age</th><th>Relative similarity</th></tr></thead>
+                        <tbody>
+                            {% for row in result.similar_rows %}
+                            <tr><td>{{ row.disease }}</td><td>{{ row.breed }}</td><td>{{ row.age|round(1) }}</td><td>{{ row.similarity }}%</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </details>
+            <p class="animal-disclaimer">This is an experimental match against a small dataset, not a diagnosis. Contact a veterinarian if the animal is unwell or symptoms are severe.</p>
+        </section>
+        {% endif %}
+    </div>
+</section>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const animalSelect = document.getElementById('animalType');
+    const breedSelect = document.getElementById('animalBreed');
+    if (!animalSelect || !breedSelect) return;
+
+    function refreshBreeds() {
+        const animal = animalSelect.value;
+        breedSelect.querySelectorAll('optgroup').forEach(group => {
+            const matches = !animal || group.label === animal;
+            group.hidden = !matches;
+            group.disabled = !matches;
+        });
+        const selected = breedSelect.selectedOptions[0];
+        if (animal && selected && selected.dataset.animal && selected.dataset.animal !== animal) {
+            breedSelect.value = 'unknown';
+        }
+    }
+    animalSelect.addEventListener('change', refreshBreeds);
+    refreshBreeds();
+});
+</script>
+{% endblock %}
